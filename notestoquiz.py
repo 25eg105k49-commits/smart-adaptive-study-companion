@@ -1,26 +1,8 @@
-import streamlit as st
+ import streamlit as st
 import re
 import random
-import os
-import json
-import google.generativeai as genai
 from collections import defaultdict
 from typing import List, Dict, Tuple
-
-# ============================================================================
-# CONFIGURATION - GEMINI API
-# ============================================================================
-
-def load_api_key():
-    """Load Gemini API key from .env file."""
-    env_path = os.path.join(os.path.dirname(__file__), 'geminikey.env')
-    if os.path.exists(env_path):
-        with open(env_path, 'r') as f:
-            for line in f:
-                if line.startswith('GEMINI_API_KEY='):
-                    return line.split('=')[1].strip()
-    return None
-
 
 # ============================================================================
 # HELPER FUNCTIONS - NLP & TEXT PROCESSING
@@ -206,68 +188,6 @@ def generate_quiz_questions(text: str, num_per_level: int = 5, warn_callback=Non
             })
     
     return all_questions
-
-
-def generate_quiz_questions_with_gemini(text: str, num_questions: int = 20, warn_callback=None) -> List[Dict]:
-    """Generate quiz questions using Gemini AI API."""
-    api_key = load_api_key()
-    
-    if not api_key:
-        if warn_callback:
-            warn_callback("Gemini API key not found. Please check geminikey.env file.")
-        return []
-    
-    try:
-        # Configure Gemini API
-        genai.configure(api_key=api_key)
-        
-        # Use gemini-pro model
-        model = genai.GenerativeModel('gemini-pro')
-        
-        # Create prompt for question generation
-        prompt = f"""Based on the following study material, generate {num_questions} multiple choice quiz questions. 
-For each question, provide:
-1. The question text
-2. 4 options (A, B, C, D)
-3. The correct answer
-4. A brief explanation
-5. Difficulty level (Easy, Medium, or Hard)
-
-Format the output as a JSON list with this structure:
-[{{"question": "...", "options": ["A: ...", "B: ...", "C: ...", "D: ..."], "correct_answer": "A: ...", "explanation": "...", "difficulty": "Easy"}}]
-
-Study Material:
-{text}
-
-Generate exactly {num_questions} questions now:"""
-        
-        # Generate response
-        response = model.generate_content(prompt)
-        
-        # Parse the response
-        questions = []
-        try:
-            # Find JSON array in response
-            response_text = response.text
-            # Extract JSON array from response
-            start_idx = response_text.find('[')
-            end_idx = response_text.rfind(']') + 1
-            
-            if start_idx != -1 and end_idx != 0:
-                json_str = response_text[start_idx:end_idx]
-                questions = json.loads(json_str)
-        except (json.JSONDecodeError, AttributeError):
-            # If JSON parsing fails, try to parse manually
-            if warn_callback:
-                warn_callback("Failed to parse Gemini response. Using fallback generation.")
-            return []
-        
-        return questions
-        
-    except Exception as e:
-        if warn_callback:
-            warn_callback(f"Error using Gemini API: {str(e)}")
-        return []
 
 
 # ============================================================================
@@ -536,4 +456,4 @@ def main():
 
 if __name__ == "__main__":
     main()
-            
+       
